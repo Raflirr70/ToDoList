@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aplikasi ToDoList Modern dengan Clean Architecture, Golang Gin, dan PostgreSQL">
+    <title>Zenith ToDoList - Clean Architecture & PostgreSQL</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- Background Gradient Glows -->
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+    <div class="bg-glow glow-3"></div>
+
+    <div class="app-container">
+        <!-- HEADER / NAVBAR -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i data-lucide="check-check"></i>
+                </div>
+                <div class="brand-info">
+                    <h1 class="brand-title">Zenith<span>ToDo</span></h1>
+                    <p class="brand-subtitle">Clean Architecture • Go Gin • PostgreSQL</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div class="user-badge" id="userBadge">
+                    <div class="user-avatar" id="userAvatar">R</div>
+                    <div class="user-details">
+                        <span class="user-name" id="userName">Memuat user...</span>
+                        <span class="user-role">Aktif</span>
+                    </div>
+                </div>
+                <div class="db-status-pill">
+                    <span class="status-dot"></span>
+                    <span class="status-text">PostgreSQL</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD STATS SECTION -->
+        <section class="stats-section" aria-label="Statistik Tugas">
+            <div class="stat-card">
+                <div class="stat-icon icon-total">
+                    <i data-lucide="layers"></i>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-label">Total Tugas</span>
+                    <h2 class="stat-value" id="statTotal">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon icon-pending">
+                    <i data-lucide="clock"></i>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-label">Belum Selesai</span>
+                    <h2 class="stat-value" id="statPending">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon icon-completed">
+                    <i data-lucide="check-circle-2"></i>
+                </div>
+                <div class="stat-data">
+                    <span class="stat-label">Terselesaikan</span>
+                    <h2 class="stat-value" id="statCompleted">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card progress-card">
+                <div class="progress-info">
+                    <span class="stat-label">Progres Penyelesaian</span>
+                    <span class="progress-percentage" id="progressPercentage">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTROLS & FILTER BAR -->
+        <section class="controls-section">
+            <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Cari tugas berdasarkan judul atau deskripsi..." autocomplete="off">
+                <button id="clearSearchBtn" class="clear-search-btn" title="Hapus pencarian">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn active" data-filter="all" id="filterAll">
+                    <i data-lucide="list"></i> Semua
+                </button>
+                <button class="filter-btn" data-filter="pending" id="filterPending">
+                    <i data-lucide="circle"></i> Belum Selesai
+                </button>
+                <button class="filter-btn" data-filter="completed" id="filterCompleted">
+                    <i data-lucide="check-circle"></i> Selesai
+                </button>
+            </div>
+
+            <button class="btn btn-primary" id="openAddModalBtn">
+                <i data-lucide="plus"></i> Tambah Tugas
+            </button>
+        </section>
+
+        <!-- MAIN TASK LIST VIEW -->
+        <main class="task-list-container">
+            <div class="list-header">
+                <h3 class="list-title" id="listCategoryTitle">Daftar Semua Tugas</h3>
+                <span class="list-count" id="listCountBadge">0 tugas</span>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div class="loading-state" id="loadingState">
+                <div class="spinner"></div>
+                <p>Memuat data dari PostgreSQL...</p>
+            </div>
+
+            <!-- Task Items Container -->
+            <div class="task-grid" id="taskGrid"></div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <div class="empty-illustration">
+                    <i data-lucide="inbox"></i>
+                </div>
+                <h3 class="empty-title">Belum Ada Tugas</h3>
+                <p class="empty-desc">Tidak ada tugas dalam kategori ini. Mulai tambahkan tugas baru Anda sekarang!</p>
+                <button class="btn btn-secondary" id="emptyAddBtn">
+                    <i data-lucide="plus-circle"></i> Buat Tugas Pertama
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL TAMBAH TUGAS -->
+    <div class="modal-backdrop" id="addModalBackdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-icon add-icon">
+                        <i data-lucide="plus"></i>
+                    </div>
+                    <h3>Tambah Tugas Baru</h3>
+                </div>
+                <button class="modal-close-btn" id="closeAddModalBtn" title="Tutup">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="addTodoForm">
+                <div class="form-group">
+                    <label for="addListName">Judul Tugas <span class="required">*</span></label>
+                    <input type="text" id="addListName" placeholder="Contoh: Implementasi Repository Pattern" required maxlength="255">
+                </div>
+
+                <div class="form-group">
+                    <label for="addDescription">Deskripsi / Catatan Tambahan</label>
+                    <textarea id="addDescription" rows="4" placeholder="Tuliskan detail catatan atau checklist di sini..."></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="cancelAddModalBtn">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="submitAddBtn">
+                        <i data-lucide="save"></i> Simpan Tugas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT TUGAS -->
+    <div class="modal-backdrop" id="editModalBackdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-icon edit-icon">
+                        <i data-lucide="edit-3"></i>
+                    </div>
+                    <h3>Edit Tugas</h3>
+                </div>
+                <button class="modal-close-btn" id="closeEditModalBtn" title="Tutup">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="editTodoForm">
+                <input type="hidden" id="editListID">
+
+                <div class="form-group">
+                    <label for="editListName">Judul Tugas <span class="required">*</span></label>
+                    <input type="text" id="editListName" required maxlength="255">
+                </div>
+
+                <div class="form-group">
+                    <label for="editDescription">Deskripsi</label>
+                    <textarea id="editDescription" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="editStatus">Status Tugas</label>
+                    <select id="editStatus" class="form-select">
+                        <option value="pending">⏳ Belum Selesai (Pending)</option>
+                        <option value="completed">✅ Selesai (Completed)</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="cancelEditModalBtn">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="submitEditBtn">
+                        <i data-lucide="check"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div class="modal-backdrop" id="deleteModalBackdrop">
+        <div class="modal-card delete-card">
+            <div class="delete-icon-wrapper">
+                <i data-lucide="alert-triangle"></i>
+            </div>
+            <h3>Hapus Tugas Ini?</h3>
+            <p id="deleteModalText">Apakah Anda yakin ingin menghapus tugas ini secara permanen dari PostgreSQL?</p>
+            
+            <div class="modal-actions center-actions">
+                <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Batal</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i data-lucide="trash-2"></i> Hapus Permanen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Application Script -->
+    <script src="/js/app.js"></script>
+</body>
+</html>
